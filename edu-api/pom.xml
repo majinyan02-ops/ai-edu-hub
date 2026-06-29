@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.eduhub</groupId>
+        <artifactId>ai-edu-hub</artifactId>
+        <version>1.0.0</version>
+    </parent>
+
+    <artifactId>edu-api</artifactId>
+    <name>edu-api</name>
+    <description>API 契约 — Feign 接口 + 共享 DTO</description>
+
+    <dependencies>
+        <!-- Internal: edu-common (for Constant, UserContext) -->
+        <dependency>
+            <groupId>com.eduhub</groupId>
+            <artifactId>edu-common</artifactId>
+        </dependency>
+
+        <!-- OpenFeign -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-openfeign</artifactId>
+        </dependency>
+
+        <!-- Servlet API -->
+        <dependency>
+            <groupId>jakarta.servlet</groupId>
+            <artifactId>jakarta.servlet-api</artifactId>
+            <scope>provided</scope>
+        </dependency>
+    </dependencies>
+
+</project>

@@ -1,0 +1,37 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: gateway-service
+  cloud:
+    nacos:
+      discovery:
+        server-addr: localhost:8848
+    gateway:
+      routes:
+        - id: user-service
+          uri: lb://user-service
+          predicates:
+            - Path=/users/**
+        - id: course-service
+          uri: lb://course-service
+          predicates:
+            - Path=/courses/**
+        - id: trade-service
+          uri: lb://trade-service
+          predicates:
+            - Path=/orders/**
+        - id: ai-service
+          uri: lb://ai-service
+          predicates:
+            - Path=/chat/**,/sessions/**
+
+tj:
+  auth:
+    exclude-paths:
+      - /users/login
+      - /users/register
+      - /error/**
+  jwt:
+    secret: ai-edu-hub-jwt-secret-key-must-be-at-least-256-bits-long-for-hs256
