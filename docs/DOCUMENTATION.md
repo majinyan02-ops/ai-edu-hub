@@ -12,7 +12,7 @@
 |---|------|------|----------|------|
 | 1 | README.md | `README.md` | 第 1 步（骨架）初稿 → 第 7 步定稿 | ✅ 初稿已完成 |
 | 2 | 架构设计文档 | `docs/architecture.md` | 第 1 步 | ✅ 已完成 |
-| 3 | API 接口文档 | `docs/api-guide.md` | 第 2-6 步（逐模块追加） | ✅ 已完成（user + gateway） |
+| 3 | API 接口文档 | `docs/api-guide.md` | 第 2-6 步（逐模块追加） | ✅ 已完成（user + gateway + course） |
 | 4 | 开发环境指南 | `docs/dev-guide.md` | 第 1 步 | ✅ 已完成 |
 | 5 | 数据库设计文档 | `docs/database.md` | 第 1 步（建表阶段） | ✅ 已完成 |
 | 6 | AI 智能体设计文档 | `docs/ai-agent-design.md` | 第 6 步 | ⬜ 待完成 |
@@ -74,6 +74,7 @@
 
 **模块清单：**
 - [x] edu-user（4 个端点）
+- [x] edu-course（10 个端点）
 - [ ] edu-course（8 个端点）
 - [ ] edu-trade（5 个端点）
 - [ ] edu-ai（6 个端点）

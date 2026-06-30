@@ -149,7 +149,74 @@ curl -X GET http://localhost:8080/users/me \
 
 ---
 
-### 4. 根据 ID 查询用户
+## edu-course 课程服务
+
+### 1. 课程分页列表
+
+- **端点：** `GET /courses`
+- **认证：** 需要 Token
+- **Query 参数：**
+  | 参数 | 类型 | 必填 | 说明 |
+  |------|------|------|------|
+  | keyword | String | 否 | 搜索关键词 |
+  | category | String | 否 | 分类过滤 |
+  | pageNo | Integer | 否 | 页码，默认 1 |
+  | pageSize | Integer | 否 | 每页条数，默认 10 |
+
+---
+
+### 2. ES 全文搜索
+
+- **端点：** `GET /courses/search`
+- **Query 参数：** keyword, category, page, size
+
+---
+
+### 3. 课程详情
+
+- **端点：** `GET /courses/{id}`
+
+---
+
+### 4. 创建课程
+
+- **端点：** `POST /courses`
+
+---
+
+### 5. 更新课程
+
+- **端点：** `PUT /courses/{id}`
+
+---
+
+### 6. 发布课程
+
+- **端点：** `PUT /courses/{id}/publish`
+
+---
+
+### 7. 基础信息（Feign 用）
+
+- **端点：** `GET /courses/{id}/baseInfo`
+
+---
+
+### 8. 批量查询（Feign 用）
+
+- **端点：** `POST /courses/batch`
+
+---
+
+### 9. 扣减库存
+
+- **端点：** `PUT /courses/{courseId}/stock/deduct`
+
+---
+
+### 10. 恢复库存
+
+- **端点：** `PUT /courses/{courseId}/stock/restore`
 
 - **端点：** `GET /users/{id}`
 - **认证：** 不需要 Token（Feign 内部调用）

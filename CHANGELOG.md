@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.4.0] - 2026-06-30
+
+### Added
+- 课程服务（edu-course）：CRUD + ES 搜索 + 库存管理
+- CourseService：课程分页列表、详情、创建、更新、发布
+- CourseSearchService：ES 全文搜索，支持关键词高亮、分类过滤
+- RabbitMQConfig：课程变更消息队列配置
+- Redisson 分布式锁防超卖（@Lock 注解）
+- 课程发布时同步 ES 索引 + 发送 MQ 通知
+- sql/init.sql：追加 course、course_chapter 建表语句
+- docs/api-guide.md：追加课程服务 10 个端点
+
+---
+
 ## [0.3.0] - 2026-06-29
 
 ### Added
