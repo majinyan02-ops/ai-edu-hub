@@ -17,14 +17,20 @@ import com.eduhub.course.service.CourseSearchService;
 import com.eduhub.course.vo.CourseVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
+/**
+ * 课程服务实现类
+ * 核心功能：课程CRUD、ES全文搜索、库存管理（分布式锁）、发布同步MQ
+ */
 @Service
 @RequiredArgsConstructor
 public class CourseServiceImpl implements CourseService {
@@ -33,11 +39,22 @@ public class CourseServiceImpl implements CourseService {
     private final CourseChapterMapper courseChapterMapper;
     private final CourseSearchService courseSearchService;
     private final RabbitTemplate rabbitTemplate;
+    private final StringRedisTemplate redisTemplate;
 
+    /** 课程详情缓存 Key 前缀 */
+    private static final String COURSE_CACHE_PREFIX = "course:detail:";
+    /** 课程详情缓存过期时间（分钟） */
+    private static final long CACHE_EXPIRE_MINUTES = 10;
+
+    /**
+     * 课程分页列表查询
+     * 支持关键词模糊搜索、分类过滤、价格区间筛选
+     */
     @Override
     public Page<CourseVO> listCourses(CoursePageQuery query) {
         Page<Course> page = new Page<>(query.getPageNo(), query.getPageSize());
         LambdaQueryWrapper<Course> wrapper = new LambdaQueryWrapper<>();
+        // 动态条件：关键词模糊匹配名称，分类精确匹配，价格区间过滤
         wrapper.like(StringUtils.hasText(query.getKeyword()), Course::getName, query.getKeyword())
                 .eq(StringUtils.hasText(query.getCategory()), Course::getCategory, query.getCategory())
                 .ge(query.getMinPrice() != null, Course::getPrice, query.getMinPrice())
@@ -52,14 +69,31 @@ public class CourseServiceImpl implements CourseService {
         return voPage;
     }
 
+    /**
+     * 获取课程详情（带 Redis 缓存）
+     * 缓存策略：Cache Aside，写入时删除缓存
+     */
     @Override
     public CourseVO getCourseById(Long id) {
+        // 1. 先查 Redis 缓存
+        String cacheKey = COURSE_CACHE_PREFIX + id;
+        String cached = redisTemplate.opsForValue().get(cacheKey);
+        if (cached != null) {
+            return com.eduhub.common.utils.JsonUtils.fromJson(cached, CourseVO.class);
+        }
+
+        // 2. 缓存未命中，查数据库
         Course course = courseMapper.selectById(id);
         if (course == null) {
             throw new BizIllegalException(ErrorInfo.MSG_COURSE_NOT_FOUND);
         }
         CourseVO vo = toVO(course);
         vo.setChapters(getChapters(id));
+
+        // 3. 写入缓存
+        redisTemplate.opsForValue().set(cacheKey,
+                com.eduhub.common.utils.JsonUtils.toJson(vo),
+                CACHE_EXPIRE_MINUTES, TimeUnit.MINUTES);
         return vo;
     }
 
@@ -106,12 +140,18 @@ public class CourseServiceImpl implements CourseService {
         }
         courseMapper.updateById(course);
 
+        // 删除缓存（Cache Aside Pattern）
+        redisTemplate.delete(COURSE_CACHE_PREFIX + id);
+
         LambdaQueryWrapper<CourseChapter> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(CourseChapter::getCourseId, id);
         courseChapterMapper.delete(wrapper);
         saveChapters(id, dto.getChapters());
     }
 
+    /**
+     * 发布课程：状态改为PUBLISHED → 同步ES索引 → 发送RabbitMQ通知AI服务
+     */
     @Override
     @Transactional
     public void publishCourse(Long id) {
@@ -122,8 +162,13 @@ public class CourseServiceImpl implements CourseService {
         course.setStatus("PUBLISHED");
         courseMapper.updateById(course);
 
+        // 删除缓存
+        redisTemplate.delete(COURSE_CACHE_PREFIX + id);
+
+        // 同步写入 ES 索引，支持全文搜索
         courseSearchService.indexCourse(course);
 
+        // 发送 MQ 通知，AI 服务监听后更新向量索引
         rabbitTemplate.convertAndSend(
                 RabbitMQConfig.EXCHANGE_NAME,
                 RabbitMQConfig.ROUTING_KEY,
@@ -131,6 +176,10 @@ public class CourseServiceImpl implements CourseService {
         );
     }
 
+    /**
+     * 扣减课程库存
+     * 使用 @Lock 分布式锁（Redisson）防止超卖
+     */
     @Override
     @Lock(value = "course_stock_#{courseId}", waitTime = 5, leaseTime = 10)
     public void deductStock(Long courseId) {
@@ -143,8 +192,13 @@ public class CourseServiceImpl implements CourseService {
         }
         course.setStock(course.getStock() - 1);
         courseMapper.updateById(course);
+        // 库存变更，删除缓存
+        redisTemplate.delete(COURSE_CACHE_PREFIX + courseId);
     }
 
+    /**
+     * 恢复课程库存（订单取消时调用）
+     */
     @Override
     @Lock(value = "course_stock_#{courseId}", waitTime = 5, leaseTime = 10)
     public void restoreStock(Long courseId) {
@@ -154,6 +208,38 @@ public class CourseServiceImpl implements CourseService {
         }
         course.setStock(course.getStock() + 1);
         courseMapper.updateById(course);
+        // 库存变更，删除缓存
+        redisTemplate.delete(COURSE_CACHE_PREFIX + courseId);
+    }
+
+    /**
+     * 获取热点课程
+     * 根据不同类型排序：view-浏览最多，purchase-购买最多，hot-综合热度
+     */
+    @Override
+    public List<CourseVO> getHotCourses(int limit, String type) {
+        LambdaQueryWrapper<Course> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(Course::getStatus, "PUBLISHED");
+
+        // 根据类型选择排序字段
+        switch (type != null ? type : "hot") {
+            case "view":
+                wrapper.orderByDesc(Course::getViewCount);
+                break;
+            case "purchase":
+                wrapper.orderByDesc(Course::getPurchaseCount);
+                break;
+            case "hot":
+            default:
+                wrapper.orderByDesc(Course::getHotScore);
+                break;
+        }
+
+        wrapper.last("LIMIT " + limit);
+
+        return courseMapper.selectList(wrapper).stream()
+                .map(this::toVO)
+                .collect(Collectors.toList());
     }
 
     private List<CourseVO.ChapterVO> getChapters(Long courseId) {
@@ -196,6 +282,9 @@ public class CourseServiceImpl implements CourseService {
         vo.setCategory(course.getCategory());
         vo.setStock(course.getStock());
         vo.setStatus(course.getStatus());
+        vo.setViewCount(course.getViewCount());
+        vo.setPurchaseCount(course.getPurchaseCount());
+        vo.setHotScore(course.getHotScore());
         vo.setCreateTime(course.getCreateTime());
         return vo;
     }

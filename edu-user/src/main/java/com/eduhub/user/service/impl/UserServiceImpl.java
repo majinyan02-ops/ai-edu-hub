@@ -19,6 +19,10 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 
+/**
+ * 用户服务实现类
+ * 核心功能：注册（BCrypt加密）、登录（JWT签发）、用户查询、余额扣减
+ */
 @Service
 @RequiredArgsConstructor
 public class UserServiceImpl implements UserService {
@@ -26,10 +30,15 @@ public class UserServiceImpl implements UserService {
     private final UserMapper userMapper;
     private final JwtUtil jwtUtil;
 
+    /** BCrypt 密码编码器，单例使用 */
     private static final BCryptPasswordEncoder ENCODER = new BCryptPasswordEncoder();
 
+    /**
+     * 用户注册：校验用户名唯一 → BCrypt加密密码 → 保存用户
+     */
     @Override
     public void register(RegisterDTO dto) {
+        // 校验用户名是否已存在
         LambdaQueryWrapper<User> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(User::getUsername, dto.getUsername());
         Long count = userMapper.selectCount(wrapper);
@@ -37,6 +46,7 @@ public class UserServiceImpl implements UserService {
             throw new BizIllegalException(ErrorInfo.MSG_USERNAME_EXISTS);
         }
 
+        // 构建用户对象，密码BCrypt加密存储
         User user = new User();
         user.setUsername(dto.getUsername());
         user.setPassword(ENCODER.encode(dto.getPassword()));
@@ -47,16 +57,22 @@ public class UserServiceImpl implements UserService {
         userMapper.insert(user);
     }
 
+    /**
+     * 用户登录：查询用户 → BCrypt验证密码 → 生成JWT Token
+     */
     @Override
     public LoginVO login(LoginDTO dto) {
+        // 根据用户名查询用户
         LambdaQueryWrapper<User> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(User::getUsername, dto.getUsername());
         User user = userMapper.selectOne(wrapper);
 
+        // 验证密码（BCrypt 比对）
         if (user == null || !ENCODER.matches(dto.getPassword(), user.getPassword())) {
             throw new BizIllegalException(ErrorInfo.MSG_LOGIN_FAILED);
         }
 
+        // 签发 JWT Token（载荷：userId、role，过期时间24h）
         String token = jwtUtil.createToken(user.getId(), user.getRole());
         return new LoginVO(token, user.getId(), user.getUsername(), user.getNickname());
     }

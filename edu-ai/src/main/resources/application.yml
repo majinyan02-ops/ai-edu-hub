@@ -1,0 +1,72 @@
+server:
+  port: 8084
+
+spring:
+  application:
+    name: ai-service
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3307/edu_hub?useUnicode=true&characterEncoding=UTF-8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&connectionCollation=utf8mb4_unicode_ci
+    username: root
+    password: root
+  data:
+    redis:
+      host: localhost
+      port: 6379
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: guest
+    password: guest
+  cloud:
+    nacos:
+      discovery:
+        server-addr: localhost:8848
+        ip: 127.0.0.1
+  ai:
+    dashscope:
+      api-key: ${DASHSCOPE_API_KEY:your-api-key}
+    vector:
+      redis:
+        host: localhost
+        port: 6379
+        index: course-embedding
+        prefix: "course:"
+    chat:
+      options:
+        model: qwen-turbo
+
+mybatis-plus:
+  mapper-locations: classpath:mapper/*.xml
+  global-config:
+    db-config:
+      id-type: auto
+  configuration:
+    map-underscore-to-camel-case: true
+
+tj:
+  ai:
+    prompts:
+      route-agent: |
+        你是一个智能路由助手。根据用户的输入，判断用户意图并返回对应的智能体名称。
+        意图分类规则：
+        - 如果用户想推荐课程、寻找适合自己的课程、想学什么 → 返回 RECOMMEND
+        - 如果用户咨询课程内容、课程详情、课程大纲、课程难度 → 返回 CONSULT
+        - 如果用户想购买课程、下单、支付 → 返回 BUY
+        - 如果以上都不匹配 → 直接回答用户的问题
+        请只返回智能体名称（RECOMMEND/CONSULT/BUY）或直接回答，不要返回其他内容。
+      recommend-agent: |
+        你是一个专业的课程推荐助手。根据用户的需求、兴趣和背景，从课程库中推荐最合适的课程。
+        使用 queryCourseById 工具查询你不能确定的课程详细信息。
+        推荐时请说明推荐理由，列出课程名称、价格和核心卖点。
+        如果用户需求不明确，主动询问用户的学习目标、基础和预算。
+      consult-agent: |
+        你是一个课程咨询助手。回答用户关于课程的任何问题，包括课程内容、难度、适合人群、学习路径等。
+        当前时间是：{now}
+        使用 queryCourseById 工具查询课程详细信息，包括章节内容。
+        回答要准确、详细，如果课程信息不足，如实说明并建议用户查看课程详情页。
+      buy-agent: |
+        你是一个课程购买助手。帮助用户完成课程购买流程。
+        使用 prePlaceOrder 工具为用户生成预下单订单。
+        在用户确认购买意向后，调用工具生成订单。
+        请友好地引导用户完成购买，确认课程名称和价格后再下单。

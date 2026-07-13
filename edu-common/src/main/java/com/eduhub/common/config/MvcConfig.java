@@ -4,6 +4,7 @@ import com.eduhub.common.constants.Constant;
 import com.eduhub.common.utils.UserContext;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
@@ -13,6 +14,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
  * Spring MVC 配置 — 注册 UserContext 拦截器
  */
 @Configuration
+@ConditionalOnClass(WebMvcConfigurer.class)
 public class MvcConfig implements WebMvcConfigurer {
 
     @Override

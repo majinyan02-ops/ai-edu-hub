@@ -2,6 +2,7 @@ package com.eduhub.common.config;
 
 import com.eduhub.common.annotations.NoWrapper;
 import com.eduhub.common.domain.R;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.core.MethodParameter;
 import org.springframework.core.annotation.AnnotationUtils;
 import org.springframework.http.MediaType;
@@ -15,6 +16,7 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyAdvice;
  * 统一响应包装 — 当返回类型不是 R 且方法没有 @NoWrapper 时自动包装为 R.ok()
  */
 @RestControllerAdvice
+@ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 public class WrapperResponseBodyAdvice implements ResponseBodyAdvice<Object> {
 
     @Override

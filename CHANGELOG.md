@@ -1,5 +1,50 @@
 # Changelog
 
+## [0.7.0] - 2026-06-30
+
+### Added
+- docs/frontend-design.md：前端技术方案（Vue 3 + Vite + Element Plus + SSE）
+- docs/high-concurrency.md：高并发增强方案（限流、熔断、缓存、异步、监控）
+
+---
+
+## [0.6.0] - 2026-06-30
+
+### Added
+- AI 服务（edu-ai）：多智能体 + SSE 流式输出 + RAG 向量检索
+- Agent 接口 + AbstractAgent 基类（SSE 流式输出、GENERATE_STATUS 停止控制）
+- RouteAgent：意图路由（LLM 分类 → RECOMMEND/CONSULT/BUY）
+- RecommendAgent：课程推荐（RAG + Function Calling）
+- ConsultAgent：课程咨询（RAG + Function Calling）
+- BuyAgent：购买引导（Function Calling）
+- CourseTools：@Tool 注解，查询课程详情
+- OrderTools：@Tool 注解，预下单购买课程
+- SpringAiConfig：ChatClient 构建、MessageWindowChatMemory（100条消息）
+- ToolResultHolder：ConcurrentHashMap 存储工具调用结果
+- SystemPromptConfig：四个智能体的系统提示词配置
+- CourseEmbeddingRunner：启动时初始化课程向量嵌入
+- CourseChangeListener：RabbitMQ 监听课程变更，增量更新向量
+- ChatController：SSE 流式对话、停止生成、非流式对话
+- SessionController：会话 CRUD
+- EmbeddingController：手动刷新向量
+- docs/ai-agent-design.md：AI 智能体设计文档
+- sql/init.sql：追加 chat_session 建表语句
+
+---
+
+## [0.5.0] - 2026-06-30
+
+### Added
+- 交易服务（edu-trade）：订单创建 + Feign 跨服务调用 + XXL-Job 超时取消
+- OrderService：预下单、创建订单（Feign 调用 course + user）、取消订单、超时批量取消
+- OrderController：5 个端点（pre-place、create、list、cancel、pay）
+- OrderJobHandler：XXL-Job Handler，每 30 秒扫描超时未支付订单
+- XxlJobConfig：XXL-Job 执行器配置
+- UserController：追加余额扣减端点（供 Feign 调用）
+- sql/init.sql：追加 order_info 建表语句
+
+---
+
 ## [0.4.0] - 2026-06-30
 
 ### Added

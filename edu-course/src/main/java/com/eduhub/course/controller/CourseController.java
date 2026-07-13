@@ -27,6 +27,14 @@ public class CourseController {
         return R.ok(page);
     }
 
+    @GetMapping("/hot")
+    public R<List<CourseVO>> getHotCourses(
+            @RequestParam(defaultValue = "6") int limit,
+            @RequestParam(required = false) String type) {
+        List<CourseVO> hotCourses = courseService.getHotCourses(limit, type);
+        return R.ok(hotCourses);
+    }
+
     @GetMapping("/search")
     public R<List<CourseSearchVO>> search(
             @RequestParam(required = false) String keyword,
@@ -37,8 +45,8 @@ public class CourseController {
         return R.ok(results);
     }
 
-    @GetMapping("/{id}")
-    public R<CourseVO> getCourseById(@PathVariable Long id) {
+    @GetMapping("/{id:[0-9]+}")
+    public R<CourseVO> getCourseById(@PathVariable("id") Long id) {
         CourseVO courseVO = courseService.getCourseById(id);
         return R.ok(courseVO);
     }
@@ -49,20 +57,20 @@ public class CourseController {
         return R.ok();
     }
 
-    @PutMapping("/{id}")
-    public R<Void> updateCourse(@PathVariable Long id, @RequestBody CourseSaveDTO dto) {
+    @PutMapping("/{id:[0-9]+}")
+    public R<Void> updateCourse(@PathVariable("id") Long id, @RequestBody CourseSaveDTO dto) {
         courseService.updateCourse(id, dto);
         return R.ok();
     }
 
-    @PutMapping("/{id}/publish")
-    public R<Void> publishCourse(@PathVariable Long id) {
+    @PutMapping("/{id:[0-9]+}/publish")
+    public R<Void> publishCourse(@PathVariable("id") Long id) {
         courseService.publishCourse(id);
         return R.ok();
     }
 
-    @GetMapping("/{id}/baseInfo")
-    public R<CourseVO> getBaseInfo(@PathVariable Long id) {
+    @GetMapping("/{id:[0-9]+}/baseInfo")
+    public R<CourseVO> getBaseInfo(@PathVariable("id") Long id) {
         CourseVO courseVO = courseService.getCourseById(id);
         return R.ok(courseVO);
     }
@@ -73,14 +81,14 @@ public class CourseController {
         return R.ok(courses);
     }
 
-    @PutMapping("/{courseId}/stock/deduct")
-    public R<Void> deductStock(@PathVariable Long courseId) {
+    @PutMapping("/{courseId:[0-9]+}/stock/deduct")
+    public R<Void> deductStock(@PathVariable("courseId") Long courseId) {
         courseService.deductStock(courseId);
         return R.ok();
     }
 
-    @PutMapping("/{courseId}/stock/restore")
-    public R<Void> restoreStock(@PathVariable Long courseId) {
+    @PutMapping("/{courseId:[0-9]+}/stock/restore")
+    public R<Void> restoreStock(@PathVariable("courseId") Long courseId) {
         courseService.restoreStock(courseId);
         return R.ok();
     }

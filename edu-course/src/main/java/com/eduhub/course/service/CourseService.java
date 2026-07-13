@@ -24,4 +24,12 @@ public interface CourseService {
     void deductStock(Long courseId);
 
     void restoreStock(Long courseId);
+
+    /**
+     * 获取热点课程
+     * @param limit 返回数量
+     * @param type 排序类型：view-浏览最多，purchase-购买最多，hot-综合热度
+     * @return 热点课程列表
+     */
+    List<CourseVO> getHotCourses(int limit, String type);
 }

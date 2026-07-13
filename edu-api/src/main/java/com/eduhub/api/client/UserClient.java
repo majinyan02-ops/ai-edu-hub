@@ -18,11 +18,11 @@ public interface UserClient {
      * 根据 ID 查询用户
      */
     @GetMapping("/users/{id}")
-    UserDTO getUserById(@PathVariable Long id);
+    UserDTO getUserById(@PathVariable("id") Long id);
 
     /**
      * 扣减余额
      */
     @PutMapping("/users/{userId}/balance/deduct")
-    void deductBalance(@PathVariable Long userId, @RequestBody BalanceDTO dto);
+    void deductBalance(@PathVariable("userId") Long userId, @RequestBody BalanceDTO dto);
 }

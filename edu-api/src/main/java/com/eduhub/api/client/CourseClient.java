@@ -20,7 +20,7 @@ public interface CourseClient {
      * 根据 ID 查询课程
      */
     @GetMapping("/courses/{id}/baseInfo")
-    CourseDTO getCourseById(@PathVariable Long id);
+    CourseDTO getCourseById(@PathVariable("id") Long id);
 
     /**
      * 批量查询课程
@@ -32,11 +32,11 @@ public interface CourseClient {
      * 扣减库存
      */
     @PutMapping("/courses/{courseId}/stock/deduct")
-    void deductStock(@PathVariable Long courseId);
+    void deductStock(@PathVariable("courseId") Long courseId);
 
     /**
      * 恢复库存
      */
     @PutMapping("/courses/{courseId}/stock/restore")
-    void restoreStock(@PathVariable Long courseId);
+    void restoreStock(@PathVariable("courseId") Long courseId);
 }

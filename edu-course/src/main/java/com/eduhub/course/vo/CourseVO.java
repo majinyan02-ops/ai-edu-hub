@@ -27,6 +27,12 @@ public class CourseVO {
 
     private String status;
 
+    private Integer viewCount;
+
+    private Integer purchaseCount;
+
+    private BigDecimal hotScore;
+
     private LocalDateTime createTime;
 
     private List<ChapterVO> chapters;

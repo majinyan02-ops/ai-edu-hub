@@ -107,19 +107,42 @@ ai-edu-hub/
 
 ---
 
-## 基础设施依赖
+## 基础设施依赖（全部部署在 Docker 中）
 
-开发前需确保以下服务可用：
+**⚠️ 重要：所有中间件都通过 Docker 容器运行，数据库操作必须通过 Docker 执行。**
 
-| 组件 | 版本 | 端口 |
-|------|------|------|
-| MySQL | 8.0 | 3306 |
-| Redis Stack | 7.x | 6379 |
-| Elasticsearch | 7.12.1 | 9200 |
-| RabbitMQ | 3.x | 5672 |
-| Nacos | 2.3.x | 8848 |
-| Seata Server | 1.5.1 | 8091 |
-| XXL-Job Admin | 2.3.1 | 8080 |
+### Docker 容器信息
+
+| 组件 | 容器名 | 版本 | 端口映射 | Docker 命令 |
+|------|--------|------|----------|-------------|
+| MySQL | edu-hub-mysql | 8.0 | 3307→3306 | `docker exec -i edu-hub-mysql mysql -u root -proot <数据库>` |
+| Redis | edu-hub-redis | 7.x | 6379→6379 | - |
+| Elasticsearch | edu-hub-es | 7.12.1 | 9200→9200 | - |
+| RabbitMQ | edu-hub-rabbitmq | 3.x | 5672→5672 | - |
+| Nacos | edu-hub-nacos | 2.3.x | 8848→8848 | - |
+
+### 数据库连接配置
+
+```yaml
+spring:
+  datasource:
+    url: jdbc:mysql://localhost:3307/edu_hub?useUnicode=true&characterEncoding=UTF-8&useSSL=false&serverTimezone=Asia/Shanghai
+    username: root
+    password: root
+```
+
+### 执行 SQL 的正确方式
+
+```bash
+# 方式1：直接执行命令
+docker exec -i edu-hub-mysql mysql -u root -proot edu_hub -e "SQL语句"
+
+# 方式2：执行 SQL 文件
+docker cp sql/xxx.sql edu-hub-mysql:/tmp/xxx.sql
+docker exec -i edu-hub-mysql mysql -u root -proot edu_hub -e "source /tmp/xxx.sql"
+```
+
+**⚠️ 注意：不要使用 `$` 符号直接在命令行中拼接 BCrypt 密码，会导致格式错误。应使用 SQL 文件方式插入。**
 
 ---
 
@@ -127,3 +150,131 @@ ai-edu-hub/
 
 - 完整规格说明：[`SPEC.md`](SPEC.md)
 - 文档任务清单：[`docs/DOCUMENTATION.md`](docs/DOCUMENTATION.md)
+
+
+
+##前端设计
+
+- 根据skills里面的skill（根据名称来分类选择）这个里面的skill完成前端的设计
+
+---
+
+## 测试账号
+
+| 用户名 | 密码 | 角色 | 余额 | 用途 |
+|--------|------|------|------|------|
+| admin | admin123 | ADMIN | ¥10,000 | 管理员测试 |
+| mzjjyy | (注册时设置) | USER | ¥5,000 | 普通用户测试 |
+
+### ⚠️ 创建测试账号的正确方式
+
+**必须通过注册接口创建用户**，因为密码需要 BCrypt 加密：
+
+```bash
+# 1. 通过注册接口创建
+Invoke-RestMethod -Uri "http://localhost:8081/users/register" -Method Post -ContentType "application/json" -Body '{"username":"admin","password":"admin123","nickname":"管理员"}'
+
+# 2. 通过 SQL 更新角色和余额
+docker cp sql/update_admin.sql edu-hub-mysql:/tmp/update_admin.sql
+docker exec -i edu-hub-mysql mysql -u root -proot edu_hub -e "source /tmp/update_admin.sql"
+```
+
+**不要直接用 SQL 插入用户**，会导致密码格式错误无法登录。
+
+---
+
+## 待实现需求（个人中心 + 学习系统）
+
+### 1. 数据库新增表
+
+**user_course 表** — 用户已购课程
+
+```sql
+CREATE TABLE user_course (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    course_id BIGINT NOT NULL,
+    progress INT DEFAULT 0 COMMENT '学习进度 0-100',
+    create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+    update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY uk_user_course (user_id, course_id),
+    INDEX idx_user_id (user_id)
+);
+```
+
+**learning_record 表** — 学习记录
+
+```sql
+CREATE TABLE learning_record (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    course_id BIGINT NOT NULL,
+    chapter_id BIGINT,
+    duration INT DEFAULT 0 COMMENT '学习时长（秒）',
+    learn_date DATE NOT NULL COMMENT '学习日期',
+    create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_user_id (user_id),
+    INDEX idx_user_date (user_id, learn_date)
+);
+```
+
+### 2. 后端接口需求（edu-user 服务）
+
+| 接口 | 方法 | 说明 |
+|------|------|------|
+| `/users/{id}/courses` | GET | 获取用户已购课程列表（关联 course 表查课程信息） |
+| `/users/{id}/learning/summary` | GET | 学习统计：总学习天数、总学习小时、已购课程数 |
+| `/users/{id}/learning/chart` | GET | 学习图表数据：最近 7 天/30 天每日学习时长 |
+| `/users/{id}/learning/records` | GET | 学习记录列表（分页） |
+
+**关键要求**：
+- 不要修改现有的 Service/Controller 代码
+- 新建 `UserCourse`、`LearningRecord` 实体类
+- 新建 `UserCourseMapper`、`LearningRecordMapper`
+- 新建 `UserCourseService`、`LearningRecordService` 及其实现类
+- 新建 `LearningController` 处理学习相关接口
+- 在现有 `UserController` 中添加获取用户课程的接口（或新建 `UserCourseController`）
+
+### 3. 前端页面需求
+
+**3.1 导航栏更新**
+- 在 AppHeader.vue 中添加"我的课程"导航项
+- 图标使用书本图标
+
+**3.2 个人中心更新**（UserCenter.vue）
+- 统计卡片数据从后端接口获取，不要硬编码
+- "购买课程"显示用户已购课程数量
+- "学习天数"从 learning_record 表统计不同 learn_date 的数量
+- "学习小时"从 learning_record 表统计 duration 总和并转换为小时
+- 左侧菜单添加"我的课程"入口
+
+**3.3 新增"我的课程"页面**
+- 显示用户已购买的课程列表
+- 每个课程卡片显示：课程封面、名称、分类、学习进度
+- 点击课程跳转到课程详情页或开始学习
+- 路径：`/my-courses`
+
+**3.4 新增"学习仪表盘"页面**（可选，在"学习记录"菜单中）
+- 柱状图展示最近 7 天每日学习时长
+- 学习日历热力图（可选）
+- 今日学习时长、本周学习时长、本月学习时长
+- 最近学习记录列表
+
+### 4. 设计规范
+
+**色调**：延续暖色系
+- 渐变背景：#ffecd2 → #fcb69f
+- 文字颜色：#5d4037
+- 辅助文字：#8d6e63
+
+**交互**：
+- 卡片悬停上浮 + 阴影
+- 进度条使用渐变色
+- 页面切换使用淡入动画
+
+### 5. ⚠️ 开发纪律
+
+- **不要修改现有的 Controller/Service/Mapper 代码**
+- **新建文件来实现新功能**
+- **数据库表通过 Docker 执行 SQL 创建**
+- **前端组件新建，不要修改已有组件的核心逻辑**

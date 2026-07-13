@@ -12,14 +12,16 @@
 |---|------|------|----------|------|
 | 1 | README.md | `README.md` | 第 1 步（骨架）初稿 → 第 7 步定稿 | ✅ 初稿已完成 |
 | 2 | 架构设计文档 | `docs/architecture.md` | 第 1 步 | ✅ 已完成 |
-| 3 | API 接口文档 | `docs/api-guide.md` | 第 2-6 步（逐模块追加） | ✅ 已完成（user + gateway + course） |
+| 3 | API 接口文档 | `docs/api-guide.md` | 第 2-6 步（逐模块追加） | ✅ 已完成（user + gateway + course + trade + ai） |
 | 4 | 开发环境指南 | `docs/dev-guide.md` | 第 1 步 | ✅ 已完成 |
 | 5 | 数据库设计文档 | `docs/database.md` | 第 1 步（建表阶段） | ✅ 已完成 |
-| 6 | AI 智能体设计文档 | `docs/ai-agent-design.md` | 第 6 步 | ⬜ 待完成 |
+| 6 | AI 智能体设计文档 | `docs/ai-agent-design.md` | 第 6 步 | ✅ 已完成 |
 | 7 | 部署指南 | `docs/deploy-guide.md` | 第 7 步 | ⬜ 待完成 |
 | 8 | 常见问题 FAQ | `docs/faq.md` | 第 2 步开始积累 | ✅ 已完成 |
 | 9 | CHANGELOG.md | `CHANGELOG.md` | 每个里程碑 | ✅ 已完成 |
 | 10 | 面试准备文档 | `docs/interview-prep.md` | 第 7 步 | ⬜ 待完成 |
+| 11 | 前端技术方案 | `docs/frontend-design.md` | 前端开发前 | ✅ 已完成 |
+| 12 | 高并发增强方案 | `docs/high-concurrency.md` | 性能优化 | ✅ 已完成 |
 
 ---
 
@@ -75,6 +77,8 @@
 **模块清单：**
 - [x] edu-user（4 个端点）
 - [x] edu-course（10 个端点）
+- [x] edu-trade（5 个端点）
+- [x] edu-ai（6 个端点）
 - [ ] edu-course（8 个端点）
 - [ ] edu-trade（5 个端点）
 - [ ] edu-ai（6 个端点）
