@@ -55,4 +55,11 @@ public class UserController {
         userService.deductBalance(userId, dto.getAmount());
         return R.ok();
     }
+
+    /** 添加用户已购课程（Feign内部调用，交易服务下单成功后使用） */
+    @PostMapping("/{userId}/courses/{courseId}")
+    public R<Void> addPurchasedCourse(@PathVariable("userId") Long userId, @PathVariable("courseId") Long courseId) {
+        userService.addPurchasedCourse(userId, courseId);
+        return R.ok();
+    }
 }

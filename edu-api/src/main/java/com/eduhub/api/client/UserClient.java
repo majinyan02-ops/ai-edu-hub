@@ -3,10 +3,7 @@ package com.eduhub.api.client;
 import com.eduhub.api.dto.user.BalanceDTO;
 import com.eduhub.api.dto.user.UserDTO;
 import org.springframework.cloud.openfeign.FeignClient;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.*;
 
 /**
  * 用户服务 Feign 客户端
@@ -25,4 +22,10 @@ public interface UserClient {
      */
     @PutMapping("/users/{userId}/balance/deduct")
     void deductBalance(@PathVariable("userId") Long userId, @RequestBody BalanceDTO dto);
+
+    /**
+     * 添加用户已购课程
+     */
+    @PostMapping("/users/{userId}/courses/{courseId}")
+    void addPurchasedCourse(@PathVariable("userId") Long userId, @PathVariable("courseId") Long courseId);
 }

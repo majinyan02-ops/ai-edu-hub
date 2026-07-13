@@ -18,7 +18,10 @@
               <el-tag>{{ course.category }}</el-tag>
             </div>
             <div class="text-sm text-gray-400 mb-4">讲师：{{ course.teacherName }}</div>
-            <el-button type="primary" size="large" :disabled="course.stock <= 0" @click="handleBuy">
+            <el-button v-if="hasPurchased" type="success" size="large" @click="router.push(`/learn/${course.id}`)">
+              已购买，开始学习
+            </el-button>
+            <el-button v-else type="primary" size="large" :disabled="course.stock <= 0" @click="handleBuy">
               立即购买
             </el-button>
           </div>
@@ -43,19 +46,30 @@ import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { courseApi } from '@/api/course'
 import { orderApi } from '@/api/order'
+import { learningApi } from '@/api/learning'
+import { useUserStore } from '@/stores/user'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import AppHeader from '@/components/AppHeader.vue'
 
 const route = useRoute()
 const router = useRouter()
+const userStore = useUserStore()
 const course = ref(null)
 const loading = ref(false)
+const hasPurchased = ref(false)
 
 const fetchCourse = async () => {
   loading.value = true
   try {
     const res = await courseApi.getById(route.params.id)
     course.value = res.data
+    // 检查是否已购买
+    const userId = userStore.userInfo?.id
+    if (userId) {
+      const coursesRes = await learningApi.getUserCourses(userId)
+      const courses = coursesRes.data || []
+      hasPurchased.value = courses.some(c => c.course_id == route.params.id)
+    }
   } finally {
     loading.value = false
   }

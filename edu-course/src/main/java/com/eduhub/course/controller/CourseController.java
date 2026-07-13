@@ -1,6 +1,7 @@
 package com.eduhub.course.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.eduhub.api.dto.course.CourseDTO;
 import com.eduhub.common.domain.R;
 import com.eduhub.course.dto.CoursePageQuery;
 import com.eduhub.course.dto.CourseSaveDTO;
@@ -70,15 +71,25 @@ public class CourseController {
     }
 
     @GetMapping("/{id:[0-9]+}/baseInfo")
-    public R<CourseVO> getBaseInfo(@PathVariable("id") Long id) {
+    public R<CourseDTO> getBaseInfo(@PathVariable("id") Long id) {
         CourseVO courseVO = courseService.getCourseById(id);
-        return R.ok(courseVO);
+        return R.ok(toCourseDTO(courseVO));
     }
 
     @PostMapping("/batch")
-    public R<List<CourseVO>> getCourseListByIds(@RequestBody List<Long> ids) {
+    public R<List<CourseDTO>> getCourseListByIds(@RequestBody List<Long> ids) {
         List<CourseVO> courses = courseService.getCoursesByIds(ids);
-        return R.ok(courses);
+        List<CourseDTO> dtos = courses.stream()
+                .map(this::toCourseDTO)
+                .toList();
+        return R.ok(dtos);
+    }
+
+    private CourseDTO toCourseDTO(CourseVO vo) {
+        if (vo == null) return null;
+        return new CourseDTO(vo.getId(), vo.getName(), vo.getDescription(),
+                vo.getPrice(), vo.getCoverUrl(), vo.getTeacherName(),
+                vo.getCategory(), vo.getStock());
     }
 
     @PutMapping("/{courseId:[0-9]+}/stock/deduct")

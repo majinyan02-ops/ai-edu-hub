@@ -12,6 +12,7 @@ export const useUserStore = defineStore('user', () => {
     const res = await userApi.login({ username, password })
     token.value = res.data.token
     userInfo.value = {
+      id: res.data.userId,
       userId: res.data.userId,
       username: res.data.username,
       nickname: res.data.nickname

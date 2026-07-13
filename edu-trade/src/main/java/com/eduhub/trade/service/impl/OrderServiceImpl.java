@@ -45,7 +45,8 @@ public class OrderServiceImpl implements OrderService {
      */
     @Override
     public OrderConfirmVO prePlaceOrder(Long courseId) {
-        CourseDTO course = courseClient.getCourseById(courseId);
+        var courseRes = courseClient.getCourseById(courseId);
+        CourseDTO course = courseRes != null ? courseRes.getData() : null;
         if (course == null) {
             throw new BizIllegalException(ErrorInfo.MSG_COURSE_NOT_FOUND);
         }
@@ -62,8 +63,19 @@ public class OrderServiceImpl implements OrderService {
     public OrderVO createOrder(OrderCreateDTO dto) {
         Long userId = UserContext.getUser();
 
+        // 0. 检查是否已购买过该课程
+        LambdaQueryWrapper<Order> existWrapper = new LambdaQueryWrapper<>();
+        existWrapper.eq(Order::getUserId, userId)
+                .eq(Order::getCourseId, dto.getCourseId())
+                .eq(Order::getStatus, "PAID");
+        Long existCount = orderMapper.selectCount(existWrapper);
+        if (existCount > 0) {
+            throw new BizIllegalException("您已购买过该课程，无需重复购买");
+        }
+
         // 1. 查询课程信息
-        CourseDTO course = courseClient.getCourseById(dto.getCourseId());
+        var courseRes = courseClient.getCourseById(dto.getCourseId());
+        CourseDTO course = courseRes != null ? courseRes.getData() : null;
         if (course == null) {
             throw new BizIllegalException(ErrorInfo.MSG_COURSE_NOT_FOUND);
         }
@@ -84,7 +96,10 @@ public class OrderServiceImpl implements OrderService {
         order.setStatus("PAID");
         orderMapper.insert(order);
 
-        // 5. 发送 MQ 通知（AI 服务等可监听订单创建事件）
+        // 5. 添加用户已购课程
+        userClient.addPurchasedCourse(userId, dto.getCourseId());
+
+        // 6. 发送 MQ 通知（AI 服务等可监听订单创建事件）
         try {
             rabbitTemplate.convertAndSend("order.change.exchange", "order.change",
                     Map.of("orderId", order.getId(), "status", "PAID"));
@@ -106,7 +121,8 @@ public class OrderServiceImpl implements OrderService {
         return orders.stream().map(order -> {
             String courseName = "";
             try {
-                CourseDTO course = courseClient.getCourseById(order.getCourseId());
+                var courseRes = courseClient.getCourseById(order.getCourseId());
+                CourseDTO course = courseRes != null ? courseRes.getData() : null;
                 if (course != null) {
                     courseName = course.getName();
                 }

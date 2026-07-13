@@ -18,4 +18,7 @@ public interface UserService {
     UserVO getCurrentUser();
 
     void deductBalance(Long userId, BigDecimal amount);
+
+    /** 添加用户已购课程 */
+    void addPurchasedCourse(Long userId, Long courseId);
 }

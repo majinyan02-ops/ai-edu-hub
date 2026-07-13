@@ -35,7 +35,8 @@ public class CourseTools {
             org.springframework.ai.chat.model.ToolContext toolContext) {
         log.info("AI 工具调用: queryCourseById, courseId={}", courseId);
 
-        CourseDTO course = courseClient.getCourseById(courseId);
+        var courseRes = courseClient.getCourseById(courseId);
+        CourseDTO course = courseRes != null ? courseRes.getData() : null;
         if (course == null) {
             return null;
         }

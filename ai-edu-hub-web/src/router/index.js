@@ -42,6 +42,18 @@ const routes = [
     meta: { requiresAuth: true }
   },
   {
+    path: '/my-courses',
+    name: 'MyCourses',
+    component: () => import('@/views/MyCourses.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/learn/:id',
+    name: 'LearnCourse',
+    component: () => import('@/views/LearnCourse.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
     path: '/user',
     name: 'UserCenter',
     component: () => import('@/views/UserCenter.vue'),

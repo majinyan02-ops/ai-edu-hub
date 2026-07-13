@@ -1,6 +1,7 @@
 package com.eduhub.api.client;
 
 import com.eduhub.api.dto.course.CourseDTO;
+import com.eduhub.common.domain.R;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -20,13 +21,13 @@ public interface CourseClient {
      * 根据 ID 查询课程
      */
     @GetMapping("/courses/{id}/baseInfo")
-    CourseDTO getCourseById(@PathVariable("id") Long id);
+    R<CourseDTO> getCourseById(@PathVariable("id") Long id);
 
     /**
      * 批量查询课程
      */
     @PostMapping("/courses/batch")
-    List<CourseDTO> getCourseListByIds(@RequestBody List<Long> ids);
+    R<List<CourseDTO>> getCourseListByIds(@RequestBody List<Long> ids);
 
     /**
      * 扣减库存

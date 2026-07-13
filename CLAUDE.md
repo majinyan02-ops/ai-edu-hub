@@ -93,6 +93,7 @@ ai-edu-hub/
 - **异常处理：** 继承 `CommonException`，由 `GlobalExceptionHandler` 统一处理
 - **用户上下文：** `UserContext`（ThreadLocal），网关解析 JWT 后通过 `user-id` 请求头传递
 - **日期格式：** `yyyy-MM-dd HH:mm:ss`
+- **注释语言：** 所有代码注释必须使用中文
 
 ### 模块间调用
 - 服务间调用使用 **OpenFeign**，接口定义在 `edu-api` 模块

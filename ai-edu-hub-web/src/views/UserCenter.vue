@@ -36,17 +36,17 @@
           </div>
           <div class="stats-row">
             <div class="stat-item">
-              <span class="stat-value">12</span>
+              <span class="stat-value">{{ learnStats.learnDays }}</span>
               <span class="stat-label">学习天数</span>
             </div>
             <div class="stat-divider"></div>
             <div class="stat-item">
-              <span class="stat-value">48</span>
+              <span class="stat-value">{{ learnStats.learnHours }}</span>
               <span class="stat-label">学习小时</span>
             </div>
             <div class="stat-divider"></div>
             <div class="stat-item">
-              <span class="stat-value">3</span>
+              <span class="stat-value">{{ learnStats.courseCount }}</span>
               <span class="stat-label">购买课程</span>
             </div>
             <div class="stat-divider"></div>
@@ -201,6 +201,7 @@
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
+import { learningApi } from '@/api/learning'
 import AppHeader from '@/components/AppHeader.vue'
 
 const router = useRouter()
@@ -212,6 +213,13 @@ const isEditing = ref(false)
 const selectedAmount = ref(100)
 const notifications = ref(true)
 const editForm = ref({ nickname: '' })
+
+// 学习统计数据
+const learnStats = ref({
+  learnDays: 0,
+  learnHours: 0,
+  courseCount: 0
+})
 
 const menuItems = [
   {
@@ -251,10 +259,23 @@ const handleLogout = () => {
   router.push('/login')
 }
 
+// 获取学习统计数据
+const fetchLearnStats = async () => {
+  if (!userInfo.value?.id) return
+  try {
+    const res = await learningApi.getLearningSummary(userInfo.value.id)
+    learnStats.value = res.data || { learnDays: 0, learnHours: 0, courseCount: 0 }
+  } catch (e) {
+    // 获取学习统计失败
+  }
+}
+
 onMounted(async () => {
   try {
     userInfo.value = await userStore.fetchUserInfo()
     editForm.value.nickname = userInfo.value?.nickname || ''
+    // 获取学习统计数据
+    await fetchLearnStats()
   } catch (e) {
     // 用户信息获取失败
   }

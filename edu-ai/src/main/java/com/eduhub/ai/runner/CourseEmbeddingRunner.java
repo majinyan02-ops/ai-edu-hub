@@ -49,7 +49,8 @@ public class CourseEmbeddingRunner implements ApplicationRunner {
         // 获取所有已发布课程（通过批量查询）
         // 这里简化处理，实际应调用课程服务的列表接口
         try {
-            List<CourseDTO> courses = courseClient.getCourseListByIds(List.of(1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L));
+            var coursesRes = courseClient.getCourseListByIds(List.of(1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L));
+            List<CourseDTO> courses = coursesRes != null ? coursesRes.getData() : List.of();
 
             List<Document> documents = courses.stream()
                     .filter(c -> c != null)

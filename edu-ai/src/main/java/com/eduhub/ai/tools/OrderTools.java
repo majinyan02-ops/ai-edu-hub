@@ -47,7 +47,8 @@ public class OrderTools {
         }
 
         // 查询课程信息
-        CourseDTO course = courseClient.getCourseById(courseId);
+        var courseRes = courseClient.getCourseById(courseId);
+        CourseDTO course = courseRes != null ? courseRes.getData() : null;
         if (course == null) {
             return new PrePlaceOrder(courseId, "课程不存在", BigDecimal.ZERO, "课程不存在");
         }

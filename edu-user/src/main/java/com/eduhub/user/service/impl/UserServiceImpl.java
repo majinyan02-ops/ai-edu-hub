@@ -9,7 +9,9 @@ import com.eduhub.user.config.JwtUtil;
 import com.eduhub.user.dto.LoginDTO;
 import com.eduhub.user.dto.RegisterDTO;
 import com.eduhub.user.entity.User;
+import com.eduhub.user.entity.UserCourse;
 import com.eduhub.user.mapper.UserMapper;
+import com.eduhub.user.mapper.UserCourseMapper;
 import com.eduhub.user.service.UserService;
 import com.eduhub.user.vo.LoginVO;
 import com.eduhub.user.vo.UserVO;
@@ -28,6 +30,7 @@ import java.math.BigDecimal;
 public class UserServiceImpl implements UserService {
 
     private final UserMapper userMapper;
+    private final UserCourseMapper userCourseMapper;
     private final JwtUtil jwtUtil;
 
     /** BCrypt 密码编码器，单例使用 */
@@ -110,5 +113,22 @@ public class UserServiceImpl implements UserService {
         }
         user.setBalance(user.getBalance().subtract(amount));
         userMapper.updateById(user);
+    }
+
+    @Override
+    public void addPurchasedCourse(Long userId, Long courseId) {
+        // 检查是否已购买
+        LambdaQueryWrapper<UserCourse> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(UserCourse::getUserId, userId).eq(UserCourse::getCourseId, courseId);
+        Long count = userCourseMapper.selectCount(wrapper);
+        if (count > 0) {
+            return; // 已购买，不重复添加
+        }
+        // 添加已购课程
+        UserCourse userCourse = new UserCourse();
+        userCourse.setUserId(userId);
+        userCourse.setCourseId(courseId);
+        userCourse.setProgress(0);
+        userCourseMapper.insert(userCourse);
     }
 }
