@@ -1,6 +1,8 @@
 package com.eduhub.user.controller;
 
 import com.eduhub.common.domain.R;
+import com.eduhub.common.exceptions.ForbiddenException;
+import com.eduhub.common.utils.UserContext;
 import com.eduhub.user.entity.LearningRecord;
 import com.eduhub.user.entity.UserCourse;
 import com.eduhub.user.mapper.LearningRecordMapper;
@@ -25,11 +27,20 @@ public class LearningController {
     private final UserCourseMapper userCourseMapper;
     private final LearningRecordMapper learningRecordMapper;
 
+    /** 校验当前登录用户是否与请求中的 userId 一致 */
+    private void checkOwner(Long userId) {
+        Long currentUserId = UserContext.getUser();
+        if (currentUserId == null || !currentUserId.equals(userId)) {
+            throw new ForbiddenException("无权访问其他用户的学习数据");
+        }
+    }
+
     /**
      * 获取用户已购课程列表
      */
     @GetMapping("/{userId}/courses")
     public R<List<Map<String, Object>>> getUserCourses(@PathVariable Long userId) {
+        checkOwner(userId);
         List<Map<String, Object>> courses = userCourseMapper.selectCoursesWithInfo(userId);
         return R.ok(courses);
     }
@@ -41,6 +52,7 @@ public class LearningController {
     public R<Map<String, Object>> recordLearning(
             @PathVariable Long userId,
             @RequestBody Map<String, Object> body) {
+        checkOwner(userId);
         Long courseId = Long.valueOf(body.get("courseId").toString());
         Long chapterId = body.get("chapterId") != null
                 ? Long.valueOf(body.get("chapterId").toString()) : null;
@@ -94,6 +106,7 @@ public class LearningController {
      */
     @GetMapping("/{userId}/learning/summary")
     public R<Map<String, Object>> getLearningSummary(@PathVariable Long userId) {
+        checkOwner(userId);
         Map<String, Object> summary = new HashMap<>();
 
         // 学习天数
@@ -121,6 +134,7 @@ public class LearningController {
     public R<List<Map<String, Object>>> getLearningChart(
             @PathVariable Long userId,
             @RequestParam(defaultValue = "7") int days) {
+        checkOwner(userId);
         List<Map<String, Object>> chartData;
         if (days <= 7) {
             chartData = learningRecordMapper.selectDailyStats(userId);
@@ -137,6 +151,7 @@ public class LearningController {
     public R<List<Map<String, Object>>> getLearningRecords(
             @PathVariable Long userId,
             @RequestParam(defaultValue = "20") int limit) {
+        checkOwner(userId);
         List<Map<String, Object>> records = learningRecordMapper.selectRecentRecords(userId, limit);
         return R.ok(records);
     }

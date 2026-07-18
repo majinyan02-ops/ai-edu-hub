@@ -11,17 +11,9 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import redis.clients.jedis.JedisPooled;
 
-/**
- * Spring AI 配置
- * 构建 ChatClient，配置记忆、日志等默认 Advisor
- */
 @Configuration
 public class SpringAiConfig {
 
-    /**
-     * ChatClient 构建器
-     * 各智能体通过此 Builder 构建自己的 ChatClient 实例
-     */
     @Bean
     public ChatClient.Builder chatClientBuilder(org.springframework.ai.chat.model.ChatModel chatModel,
                                                  ChatMemory chatMemory) {

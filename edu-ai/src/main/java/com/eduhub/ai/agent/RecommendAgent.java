@@ -52,8 +52,12 @@ public class RecommendAgent extends AbstractAgent {
 
     @Override
     public List<Advisor> advisors() {
-        // RAG 顾问：基于向量相似度检索相关课程文档
         return List.of(new QuestionAnswerAdvisor(vectorStore));
+    }
+
+    @Override
+    public Map<String, Object> advisorParams() {
+        return Map.of();
     }
 
     @Override

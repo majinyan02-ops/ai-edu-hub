@@ -279,3 +279,22 @@ CREATE TABLE learning_record (
 - **新建文件来实现新功能**
 - **数据库表通过 Docker 执行 SQL 创建**
 - **前端组件新建，不要修改已有组件的核心逻辑**
+
+---
+
+## ⚠️ 已知问题与待办
+
+### RAG 向量检索配置说明（已修复）
+
+**问题**：Redis Stack 已安装，但需要手动创建向量索引（`initializeSchema=false`）。
+
+**当前状态**：已手动创建索引，RAG 功能正常。
+
+**创建索引命令**（如需重建）：
+```bash
+docker exec -i edu-hub-redis redis-cli "FT.CREATE" "course-embedding" "PREFIX" "1" "course:" "SCHEMA" "content" "TEXT" "embedding" "VECTOR" "HNSW" "6" "TYPE" "FLOAT32" "DIM" "1536" "DISTANCE_METRIC" "COSINE"
+```
+
+**相关文件**：
+- `edu-ai/.../config/SpringAiConfig.java` — VectorStore 配置
+- `edu-ai/.../runner/CourseEmbeddingRunner.java` — 向量写入

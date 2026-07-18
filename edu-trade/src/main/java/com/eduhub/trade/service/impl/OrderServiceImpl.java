@@ -160,6 +160,24 @@ public class OrderServiceImpl implements OrderService {
     }
 
     /**
+     * 模拟支付：将 UNPAID 订单改为 PAID 状态
+     */
+    @Override
+    @Transactional
+    public void payOrder(Long orderId) {
+        Order order = orderMapper.selectById(orderId);
+        if (order == null) {
+            throw new BizIllegalException(ErrorInfo.MSG_ORDER_NOT_FOUND);
+        }
+        if (!"UNPAID".equals(order.getStatus())) {
+            throw new BizIllegalException(ErrorInfo.MSG_ORDER_STATUS);
+        }
+        order.setStatus("PAID");
+        order.setPayTime(LocalDateTime.now());
+        orderMapper.updateById(order);
+    }
+
+    /**
      * 批量取消超时订单（XXL-Job 定时任务调用）
      * 查询超过15分钟未支付的订单，批量取消并恢复库存
      */

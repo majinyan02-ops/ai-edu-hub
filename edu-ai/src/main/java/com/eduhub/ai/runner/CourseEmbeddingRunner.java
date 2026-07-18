@@ -26,6 +26,10 @@ public class CourseEmbeddingRunner implements ApplicationRunner {
     private final CourseClient courseClient;
     private final VectorStore vectorStore;
 
+    /**
+     * 启动完成后自动调用，初始化所有课程向量
+     * @param args
+     */
     @Override
     public void run(ApplicationArguments args) {
         // 异步初始化，避免阻塞启动；延迟 10 秒等待其他服务就绪
@@ -47,10 +51,12 @@ public class CourseEmbeddingRunner implements ApplicationRunner {
         log.info("开始刷新课程向量嵌入...");
 
         // 获取所有已发布课程（通过批量查询）
-        // 这里简化处理，实际应调用课程服务的列表接口
+        // TODO这里简化处理，实际应调用课程服务的列表接口
         try {
-            var coursesRes = courseClient.getCourseListByIds(List.of(1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L));
-            List<CourseDTO> courses = coursesRes != null ? coursesRes.getData() : List.of();
+            // 获取已发布课程列表
+            var listRes = courseClient.getCourseListByIds(List.of(1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L));
+            List<CourseDTO> courses = listRes != null ? listRes.getData() : List.of();
+            
 
             List<Document> documents = courses.stream()
                     .filter(c -> c != null)

@@ -49,10 +49,10 @@ public class OrderController {
         return R.ok();
     }
 
-    /** 模拟支付（当前实现为取消订单，简化处理） */
+    /** 模拟支付 */
     @PostMapping("/{id}/pay")
     public R<Void> payOrder(@PathVariable("id") Long id) {
-        orderService.cancelOrder(id);
+        orderService.payOrder(id);
         return R.ok();
     }
 }

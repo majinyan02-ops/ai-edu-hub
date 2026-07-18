@@ -16,5 +16,7 @@ public interface OrderService {
 
     void cancelOrder(Long orderId);
 
+    void payOrder(Long orderId);
+
     void cancelTimeoutOrders();
 }

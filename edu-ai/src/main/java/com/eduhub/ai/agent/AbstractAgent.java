@@ -62,11 +62,22 @@ public abstract class AbstractAgent implements Agent {
         return flux
                 // 仅在 GENERATE_STATUS 为 true 时继续
                 .takeWhile(response -> Boolean.TRUE.equals(GENERATE_STATUS.get(requestId)))
-                // 将 ChatResponse 转换为 ChatEventVO
+                // 将 ChatResponse 转换为 ChatEventVO，过滤掉 Tool Call 的 JSON 中间状态
                 .map(response -> {
-                    String text = response.getResult().getOutput().getText();
+                    var output = response.getResult().getOutput();
+                    String text = output.getText();
+                    // 过滤空文本（千问调用工具时的流式 chunk）
+                    if (text == null || text.isBlank()) {
+                        return null;
+                    }
+                    // 过滤 JSON 格式的 Tool Call 中间态
+                    String trimmed = text.trim();
+                    if (trimmed.startsWith("{") && (trimmed.contains("\"function\"") || trimmed.contains("\"toolCalls\""))) {
+                        return null;
+                    }
                     return new ChatEventVO(text, ChatEventTypeEnum.DATA.getCode());
                 })
+                .filter(vo -> vo != null)
                 // 异常处理：清理状态
                 .doOnError(e -> {
                     log.error("AI 流式处理异常: requestId={}", requestId, e);

@@ -77,7 +77,7 @@ public class AgentServiceImpl implements ChatService {
      */
     private Agent parseIntent(String intent) {
         if (intent == null) {
-            return routeAgent;
+            return recommendAgent;
         }
 
         String trimmed = intent.trim().toUpperCase();
@@ -87,7 +87,7 @@ public class AgentServiceImpl implements ChatService {
             }
         }
 
-        // 未匹配到智能体，使用路由智能体直接回答
-        return routeAgent;
+        // 未匹配到智能体，默认用推荐智能体（带 RAG）
+        return recommendAgent;
     }
 }

@@ -141,12 +141,28 @@
 
 <script setup>
 import { ref, nextTick, watch, onMounted, onUnmounted } from 'vue'
+import { useRouter } from 'vue-router'
+import { getToken } from '@/utils/token'
+import { useUserStore } from '@/stores/user'
+
+// 清洗 AI 输出，移除 SSE 事件结构残留和零宽字符
+const sanitizeText = (text) => {
+  if (typeof text !== 'string') return String(text ?? '')
+  return text
+    // 移除 SSE 事件 JSON 残留：匹配包含 eventData 或 eventType 的 JSON 对象
+    .replace(/\{[^{}]*"eventData"[^{}]*\}/g, '')
+    .replace(/\{[^{}]*"eventType"[^{}]*\}/g, '')
+    // 移除零宽字符和控制字符（保留换行、制表符）
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u200B-\u200F\uFEFF]/g, '')
+    .trim()
+}
 
 const isOpen = ref(false)
 const inputText = ref('')
 const loading = ref(false)
 const messagesContainer = ref(null)
 const showBubble = ref(false)
+const userStore = useUserStore()
 
 // 拖拽相关
 const isDragging = ref(false)
@@ -256,14 +272,90 @@ const sendMessage = async () => {
   loading.value = true
   scrollToBottom()
 
-  setTimeout(() => {
-    messages.value.push({
-      role: 'assistant',
-      content: '喵喵~ 收到你的问题啦！这是一个模拟回复，实际功能将在后续接入 AI 服务。'
+  let aiIndex = -1
+  let content = ''
+
+  try {
+    const token = getToken()
+    const sessionId = `user_${userStore.userInfo?.id || 'default'}`
+    const response = await fetch('/api/chat', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      },
+      body: JSON.stringify({ question: text, sessionId })
     })
+
+    if (!response.ok) {
+      if (response.status === 401) {
+        messages.value.push({ role: 'assistant', content: '喵呜~ 登录已过期，请重新登录后再试。' })
+        userStore.logout()
+        router.push('/login')
+      } else {
+        messages.value.push({ role: 'assistant', content: `喵呜~ 请求失败 (${response.status})，请稍后再试。` })
+      }
+      loading.value = false
+      return
+    }
+
+    const reader = response.body.getReader()
+    const decoder = new TextDecoder()
+    let sseBuffer = ''
+
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+
+      sseBuffer += decoder.decode(value, { stream: true })
+
+      // 按双换行分割完整 SSE 事件
+      const events = sseBuffer.split('\n\n')
+      sseBuffer = events.pop() // 最后一段可能是不完整的，留到下次拼接
+
+      for (const event of events) {
+        const lines = event.split('\n')
+        for (const line of lines) {
+          if (line.startsWith('data:')) {
+            const data = line.substring(5).trim()
+            if (data) {
+              try {
+                const parsed = JSON.parse(data)
+                if (parsed.eventType === 1001) {
+                  if (aiIndex === -1) {
+                    messages.value.push({ role: 'assistant', content: '' })
+                    aiIndex = messages.value.length - 1
+                    loading.value = false
+                  }
+                  content += sanitizeText(parsed.eventData)
+                  messages.value[aiIndex].content = content
+                  scrollToBottom()
+                } else if (parsed.eventType === 1002) {
+                  break
+                }
+              } catch (e) {
+                // JSON 解析失败，忽略（可能是不完整的事件片段）
+              }
+            }
+          }
+        }
+      }
+    }
+
+    if (aiIndex === -1) {
+      messages.value.push({ role: 'assistant', content: '喵呜~ 没有收到回复，请重试。' })
+    }
+  } catch (error) {
+    console.error('AI 服务调用失败:', error)
+    if (aiIndex === -1) {
+      messages.value.push({ role: 'assistant', content: '喵呜~ AI 服务暂时不可用，请稍后再试。' })
+    } else {
+      messages.value[aiIndex].content = '喵呜~ AI 服务暂时不可用，请稍后再试。'
+    }
+  } finally {
     loading.value = false
     scrollToBottom()
-  }, 1500)
+  }
 }
 
 const sendQuick = (text) => {

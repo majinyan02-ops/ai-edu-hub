@@ -2,6 +2,23 @@ import { ref } from 'vue'
 import { getToken } from '@/utils/token'
 
 /**
+ * 清洗 AI 输出的文本片段，移除 SSE 事件结构残留和不可见垃圾字符
+ * @param {string} text
+ * @returns {string}
+ */
+const sanitizeText = (text) => {
+  if (typeof text !== 'string') return String(text ?? '')
+  return text
+    // 移除 SSE 事件 JSON 残留：匹配 {"eventData":"..."} 或 {"eventType":...,"eventData":"..."}
+    // 兼容 eventData 在前或在后、以及转义引号等情况
+    .replace(/\{[^{}]*"eventData"[^{}]*\}/g, '')
+    .replace(/\{[^{}]*"eventType"[^{}]*\}/g, '')
+    // 移除零宽字符和控制字符（保留换行、制表符）
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u200B-\u200F\uFEFF]/g, '')
+    .trim()
+}
+
+/**
  * SSE 流式对话组合式函数
  * 封装 AI 聊天的流式输出逻辑
  */
@@ -55,7 +72,7 @@ export function useSSE() {
                 const event = JSON.parse(data)
                 if (event.eventType === 1001) {
                   // DATA 事件：追加文本
-                  currentMessage.value += event.eventData
+                  currentMessage.value += sanitizeText(event.eventData)
                   messages.value[aiMessageIndex].content = currentMessage.value
                 } else if (event.eventType === 1003) {
                   // PARAM 事件：工具调用结果
@@ -66,7 +83,7 @@ export function useSSE() {
                 }
               } catch (e) {
                 // 非 JSON 数据，可能是纯文本
-                currentMessage.value += data
+                currentMessage.value += sanitizeText(data)
                 messages.value[aiMessageIndex].content = currentMessage.value
               }
             }
